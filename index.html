@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1b4332" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Limit Guard" />
+  <title>Limit Guard — CEO &amp; Trade Gate</title>
+
+  <!-- Inline Apple Touch Icon & Favicon -->
+  <link id="appleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231b4332'/%3E%3Ccircle cx='256' cy='256' r='168' fill='none' stroke='%23b08968' stroke-width='22'/%3E%3Cpath d='M256 125 L256 387 M175 256 L337 256' stroke='%23f7f5f0' stroke-width='26' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231b4332'/%3E%3Ccircle cx='256' cy='256' r='168' fill='none' stroke='%23b08968' stroke-width='22'/%3E%3Cpath d='M256 125 L256 387 M175 256 L337 256' stroke='%23f7f5f0' stroke-width='26' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <!-- Data-URI Web App Manifest (Works on iOS Safari & Android Chrome without blob errors) -->
+  <link rel="manifest" href='data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Limit%20Guard%20%E2%80%94%20CEO%20%26%20Trade%20Gate%22%2C%22short_name%22%3A%22Limit%20Guard%22%2C%22start_url%22%3A%22.%2F%22%2C%22scope%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23f7f5f0%22%2C%22theme_color%22%3A%22%231b4332%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27112%27%2520fill%3D%27%25231b4332%27%2F%253E%253Ccircle%2520cx%3D%27256%27%2520cy%3D%27256%27%2520r%3D%27168%27%2520fill%3D%27none%27%2520stroke%3D%27%2523b08968%27%2520stroke-width%3D%2722%27%2F%253E%253Cpath%2520d%3D%27M256%2520125%2520L256%2520387%2520M175%2520256%2520L337%2520256%27%2520stroke%3D%27%2523f7f5f0%27%2520stroke-width%3D%2726%27%2520stroke-linecap%3D%27round%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D' />
+
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f0ede4;
+      --ink: #1c1d1b;
+      --ink-muted: #5a5d58;
+      --green: #1b4332;
+      --green-light: #e8f1ec;
+      --gold: #b08968;
+      --gold-light: #f6efe8;
+      --red: #9b2226;
+      --red-light: #fbeaea;
+      --border: #e2ddd2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(28, 29, 27, 0.05);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      line-height: 1.45;
+    }
+    h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", serif; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    header {
+      background: var(--green);
+      color: #fff;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.14);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .brand-title { font-size: 1.25rem; font-weight: 700; margin: 0; }
+    .brand-sub { font-size: 0.7rem; color: #d8e5de; letter-spacing: 0.04em; text-transform: uppercase; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-btn.active, .pill-btn.install-highlight { background: var(--gold); border-color: var(--gold); color: #fff; }
+
+    .hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .hud-box {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 6px 6px;
+      text-align: center;
+    }
+    .hud-label { font-size: 0.62rem; text-transform: uppercase; color: #cfe0d7; display: block; }
+    .hud-val { font-size: 0.92rem; font-weight: 700; }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.22);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .status-strip.locked { background: var(--red); color: #fff; }
+    .badge-rhythm { background: var(--gold); color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 0.66rem; text-transform: uppercase; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 8px; }
+    .step-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); }
+    .card h2 { margin: 2px 0 4px; font-size: 1.15rem; }
+    .card-desc { font-size: 0.83rem; color: var(--ink-muted); margin: 0 0 12px; }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .check-item input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--green); margin-top: 2px; flex-shrink: 0; }
+    .check-item span { font-size: 0.84rem; }
+
+    .timer-box {
+      background: var(--green-light);
+      border: 1px solid #c5ddd0;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .timer-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; color: var(--green); }
+    .timer-display { font-size: 1.9rem; font-weight: 700; color: var(--green); margin: 4px 0; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 74px; resize: vertical; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--green); color: #fff; width: 100%; }
+    .btn-primary:disabled { background: #a8b5ae; cursor: not-allowed; }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--ink); }
+    .btn-danger { background: var(--red-light); color: var(--red); border: 1px solid #e6b8b8; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .progress-wrap { background: var(--surface-alt); border-radius: 999px; height: 10px; overflow: hidden; margin: 8px 0; }
+    .progress-bar { background: var(--green); height: 100%; width: 0%; transition: width 0.25s ease; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .stat-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-tile .k { font-size: 0.72rem; color: var(--ink-muted); text-transform: uppercase; }
+    .stat-tile .v { font-size: 1.15rem; font-weight: 700; margin: 2px 0; }
+    .stat-tile .s { font-size: 0.72rem; color: var(--ink-muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 10px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 0.7rem; text-transform: uppercase; color: var(--ink-muted); background: var(--bg); }
+    .tag-ok { background: var(--green-light); color: var(--green); padding: 2px 6px; border-radius: 5px; font-weight: 600; font-size: 0.72rem; }
+    .tag-bad { background: var(--red-light); color: var(--red); padding: 2px 6px; border-radius: 5px; font-weight: 600; font-size: 0.72rem; }
+
+    .pillar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 7px;
+      background: var(--bg);
+    }
+    .pillar-name { font-size: 0.83rem; font-weight: 600; }
+    .score-btns { display: flex; gap: 4px; }
+    .score-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .score-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn.active { color: var(--green); }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1 class="brand-title">Limit Guard</h1>
+      <div class="brand-sub">Handle &amp; Heritage Suite • CEO &amp; Trade Gate</div>
+    </div>
+    <div class="header-actions">
+      <button id="installBtn" class="pill-btn install-highlight" onclick="triggerInstall()">+ Install App</button>
+      <button id="simCutoffBtn" class="pill-btn" onclick="toggleSimCutoff()">8:30 PM Sim: OFF</button>
+      <button class="pill-btn" onclick="exportAllJSON()">Backup</button>
+    </div>
+  </div>
+
+  <div class="hud-grid">
+    <div class="hud-box"><span class="hud-label">Daily Cap</span><span class="hud-val mono" id="hudDaily">0 / 3</span></div>
+    <div class="hud-box"><span class="hud-label">Weekly Cap</span><span class="hud-val mono" id="hudWeekly">0 / 10</span></div>
+    <div class="hud-box"><span class="hud-label">CEO Score</span><span class="hud-val mono" id="hudCeo">0%</span></div>
+    <div class="hud-box"><span class="hud-label">Sim Gate</span><span class="hud-val mono" id="hudSim">0 / 50</span></div>
+  </div>
+
+  <div class="status-strip" id="gateStatusStrip">
+    <span id="gateStatusText">GATE READY: Caps open &amp; execution window active.</span>
+    <span class="badge-rhythm" id="rhythmBadge">STANDARD</span>
+  </div>
+</header>
+
+<main>
+  <!-- VIEW 1: GATE & LOG -->
+  <section id="view-gate" class="view active">
+    <div class="card">
+      <div class="step-tag">Step A • Cap, Cutoff &amp; State Gate</div>
+      <h2>Pre-Execution Guardrail Check</h2>
+      <p class="card-desc">Enforces 1–3 trades/day, ≤10 trades/week, 6:30–7:30 PM EST window, and 8:30 PM hard screen cutoff.</p>
+
+      <label class="check-item"><input type="checkbox" id="chkCaps" onchange="evaluateGate()" /><span><strong>Trade Caps Clear:</strong> Fewer than 3 trades logged today and fewer than 10 trades logged this Mon–Sun week.</span></label>
+      <label class="check-item"><input type="checkbox" id="chkWindow" onchange="evaluateGate()" /><span><strong>Session &amp; Liquidity Rule:</strong> Trading inside designated window (6:30–7:30 PM EST restricted to Sim replay/level lab; zero impulsive entries).</span></label>
+      <label class="check-item"><input type="checkbox" id="chkCutoff" onchange="evaluateGate()" /><span><strong>Hard Cutoff Respect:</strong> Not past the 8:30 PM weekday screen cutoff unless explicitly logging/reviewing an earlier trade.</span></label>
+    </div>
+
+    <div class="card">
+      <div class="step-tag">Step B • 60s Ìwà Pẹ̀lẹ́ Grounding &amp; Regime</div>
+      <h2>Calm Character &amp; Market Context</h2>
+      <p class="card-desc">Rooted in <em>Ìwà Pẹ̀lẹ́</em> (gentle, balanced character) before committing capital or sim risk.</p>
+
+      <div class="timer-box">
+        <div class="timer-title">60-SECOND GROUNDING TIMER</div>
+        <div style="font-size:0.8rem; color:var(--ink-muted);">Breathe steady, release urgency, confirm emotional neutrality.</div>
+        <div class="timer-display mono" id="timerDisplay">01:00</div>
+        <button class="btn btn-primary btn-sm" style="width:auto;" id="timerBtn" onclick="startGroundingTimer()">Start 60s Reset</button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">Market Regime
+          <select id="regimeSelect" onchange="evaluateGate()">
+            <option value="Trend / Expansion">Trend / Expansion</option>
+            <option value="Range / Balance">Range / Balance</option>
+            <option value="Elevated Volatility">Elevated Volatility</option>
+            <option value="Low Liquidity / Chop (No-Trade Bias)">Low Liquidity / Chop (No-Trade Bias)</option>
+          </select>
+        </label>
+        <label class="field">Playbook A-Setup
+          <select id="setupSelect">
+            <option value="HTF Key Level Rejection / Continuation">HTF Key Level Rejection / Continuation</option>
+            <option value="Opening / Session Range Break &amp; Retest">Opening / Session Range Break &amp; Retest</option>
+            <option value="VWAP / Liquidity Sweep Reversal">VWAP / Liquidity Sweep Reversal</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check-item"><input type="checkbox" id="chkRisk" onchange="evaluateGate()" /><span><strong>Invalidation &amp; R:R Verified:</strong> Stop-loss sits at structural invalidation, size fits risk cap, and target meets ≥1:2 R:R floor.</span></label>
+      <label class="check-item"><input type="checkbox" id="chkOverride" onchange="evaluateGate()" /><span><strong>After 8:30 PM Logging Override:</strong> Only logging or auditing an earlier trade—not taking a new impulse entry.</span></label>
+
+      <button class="btn btn-primary" id="unlockTicketBtn" disabled onclick="unlockTicket()">Complete checks above to unlock ticket</button>
+    </div>
+
+    <div class="card" id="ticketCard" style="opacity:0.55; pointer-events:none;">
+      <div class="step-tag">Step C • Execution &amp; Journal Ticket</div>
+      <h2>Log Trade Execution</h2>
+      <div class="form-grid">
+        <label class="field">Date<input type="date" id="tradeDate" /></label>
+        <label class="field">Instrument
+          <select id="tradePair">
+            <option value="MES">MES (Micro E-mini S&amp;P 500)</option>
+            <option value="MNQ">MNQ (Micro E-mini Nasdaq-100)</option>
+            <option value="MGC">MGC (Micro Gold)</option>
+            <option value="MCL">MCL (Micro WTI Crude)</option>
+            <option value="M6E">M6E (Micro Euro FX)</option>
+          </select>
+        </label>
+        <label class="field">Environment
+          <select id="tradeEnv">
+            <option value="SIM">SIM (Edge Gate Sample)</option>
+            <option value="PROP">PROP Eval / Funded</option>
+            <option value="LIVE">LIVE</option>
+          </select>
+        </label>
+        <label class="field">Direction
+          <select id="tradeSide"><option value="Long">Long</option><option value="Short">Short</option></select>
+        </label>
+        <label class="field">Result (R-Multiple)<input type="number" step="0.1" id="tradeR" placeholder="e.g. 2.2 or -1.0" /></label>
+        <label class="field">Net P&amp;L ($ optional)<input type="number" step="1" id="tradePnl" placeholder="e.g. 110 or -50" /></label>
+        <label class="field">Emotional State
+          <select id="tradeEmotion">
+            <option value="Calm &amp; Grounded">Calm &amp; Grounded</option>
+            <option value="Focused">Focused</option>
+            <option value="Slightly Rushed">Slightly Rushed</option>
+            <option value="Impulsive / FOMO">Impulsive / FOMO</option>
+            <option value="Revenge / Frustrated">Revenge / Frustrated</option>
+          </select>
+        </label>
+        <label class="field">Followed All Rules?
+          <select id="tradeRules"><option value="Yes">Yes (100% Rule Compliant)</option><option value="No">No (Rule Breach)</option></select>
+        </label>
+      </div>
+      <label class="field" style="margin-bottom:10px;">Setup, Invalidation &amp; Book Seed Takeaway<textarea id="tradeNotes" placeholder="Key structural level, execution discipline note, or behavioral lesson..."></textarea></label>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:2;" onclick="saveTrade()">Save Trade to Ledger</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="seedSampleTrades()">Load Sample Sim</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: EDGE LEDGER -->
+  <section id="view-ledger" class="view">
+    <div class="card">
+      <div class="card-header">
+        <h2>50–100 Sim Edge Validation Gate</h2>
+        <span class="tag-ok" id="edgeGateBadge">IN PROGRESS</span>
+      </div>
+      <p class="card-desc">Bucket B1 Prop Firm Gate requires 50–100 logged SIM trades with ≥98% rule compliance, ≥1:2 avg R, and positive expectancy.</p>
+      <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600;">
+        <span id="simCountText">0 / 50 SIM trades logged</span>
+        <span class="mono" id="simPctText">0%</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="simProgressBar"></div></div>
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="k">Win Rate</div><div class="v mono" id="statWinRate">0%</div><div class="s" id="statTotalTrades">0 trades</div></div>
+        <div class="stat-tile"><div class="k">Avg Expectancy (R)</div><div class="v mono" id="statAvgR">0.00R</div><div class="s">Target ≥ +0.25R</div></div>
+        <div class="stat-tile"><div class="k">Rule Compliance</div><div class="v mono" id="statCompliance">100%</div><div class="s">Threshold ≥ 98%</div></div>
+        <div class="stat-tile"><div class="k">Net R / P&amp;L</div><div class="v mono" id="statNetR">0.0R</div><div class="s mono" id="statNetPnl">$0.00</div></div>
+      </div>
+      <div class="btn-row" style="align-items:center;">
+        <select id="envFilter" style="width:auto; flex:1;" onchange="renderLedger()">
+          <option value="ALL">All Environments</option>
+          <option value="SIM">SIM Only</option>
+          <option value="PROP">PROP Only</option>
+          <option value="LIVE">LIVE Only</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="exportTradesCSV()">Export CSV</button>
+        <button class="btn btn-gold btn-sm" onclick="copyWeeklyAudit()">Copy Audit</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Date</th><th>Pair</th><th>Env</th><th>Side</th><th>R</th><th>P&amp;L</th><th>Rules</th><th></th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CEO & 757 -->
+  <section id="view-ceo" class="view">
+    <div class="card">
+      <div class="card-header">
+        <h2>Sunday CEO Scorecard &amp; Rhythm</h2>
+        <button class="btn btn-outline btn-sm" onclick="toggleMVR()">Toggle MVR Mode</button>
+      </div>
+      <label class="field" style="margin-bottom:10px;">Active Horizon
+        <select id="horizonSelect" onchange="saveCeoState()">
+          <option value="Q1 2027 — Foundations">Q1 2027 — Foundations (Spanish A1, Economics, Sim Edge Gate)</option>
+          <option value="Q2 2027 — Monetary &amp; Prop Gate">Q2 2027 — Monetary &amp; Prop Gate (Spanish A2, Corp Finance, Eval Gate)</option>
+          <option value="FY 2027 — Full Year Audit">FY 2027 — Full Year Audit (100 Sim Trades, 52 Issues, 757 Ready)</option>
+          <option value="2028–2031 — Family, Fund &amp; Bank">2028–2031 — Bezgod Capital, First 757 Property &amp; Legacy</option>
+        </select>
+      </label>
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="k">Weekly CEO Score</div><div class="v mono" id="ceoScorePct">0%</div><div class="s mono" id="ceoScorePts">0.0 / 7.0 pts</div></div>
+        <div class="stat-tile"><div class="k">Operating Mode</div><div class="v" id="opModeLabel">Standard</div><div class="s" id="opModeDesc">Full 60m blocks &amp; weekly issue</div></div>
+      </div>
+      <div id="pillarsContainer"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:2;" onclick="copyCeoBrief()">Copy CEO Weekly Brief</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="resetCeoScores()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>757 Hampton Roads Deal Underwriting Checklist</h2>
+      <label class="check-item"><input type="checkbox" id="re1" onchange="saveCeoState()" /><span><strong>VA Non-Judicial Foreclosure Gate:</strong> Confirmed trustee sale notice, 10% deposit readiness, 14–30d close, and senior/IRS lien check.</span></label>
+      <label class="check-item"><input type="checkbox" id="re2" onchange="saveCeoState()" /><span><strong>Tax Delinquent / Judicial Sale Screen:</strong> Checked Norfolk/Chesapeake Treasurer records, redemption window, and capped bid at ≤65% ARV minus rehab.</span></label>
+      <label class="check-item"><input type="checkbox" id="re3" onchange="saveCeoState()" /><span><strong>Lease-Option Guardrail:</strong> Recorded Memorandum of Option planned, lease separated from option contract, and underlying mortgage verified.</span></label>
+      <label class="check-item"><input type="checkbox" id="re4" onchange="saveCeoState()" /><span><strong>Cash-Flow &amp; Reserve Stress Test:</strong> Modeled against local rent benchmarks (~$2,048 blended / ~$1,676 Norfolk / ~$2,328 Chesapeake) + full reserve buffer.</span></label>
+    </div>
+  </section>
+
+  <!-- VIEW 4: BOOK SEEDS -->
+  <section id="view-seeds" class="view">
+    <div class="card">
+      <h2>Book Seed &amp; Study Vault</h2>
+      <div class="form-grid">
+        <label class="field">Curriculum Track
+          <select id="seedTrack">
+            <option value="Macro &amp; Economics">Macro &amp; Economics</option>
+            <option value="Trading &amp; Risk">Trading &amp; Risk</option>
+            <option value="757 Real Estate">757 Real Estate</option>
+            <option value="Ifá &amp; Yorùbá">Ifá &amp; Yorùbá</option>
+            <option value="Spanish">Spanish</option>
+            <option value="Logistics &amp; Fund">Logistics &amp; Fund</option>
+          </select>
+        </label>
+        <label class="field">Source / Book / Lecture<input type="text" id="seedSource" placeholder="e.g. Basic Economics, Ch. 4" /></label>
+      </div>
+      <label class="field" style="margin-bottom:8px;">Key Quote or Observation<textarea id="seedQuote" placeholder="Paste or type the core quote or insight..."></textarea></label>
+      <label class="field" style="margin-bottom:8px;">
+        <span>Reflection (Target: 50–100 words) • <strong id="seedWordCount" class="mono">0 words</strong></span>
+        <textarea id="seedReflection" oninput="updateSeedWords()" placeholder="Write your 50–100 word synthesis connecting this principle to capital, discipline, or 757 life..."></textarea>
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:2;" onclick="saveBookSeed()">Save Book Seed</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="exportSeedsCSV()">Export CSV</button>
+      </div>
+    </div>
+    <div class="card"><h2>Saved Book Seeds</h2><div id="seedsList"></div></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchView('gate', this)"><span>🛡️</span><span>Gate &amp; Log</span></button>
+  <button class="nav-btn" onclick="switchView('ledger', this)"><span>📊</span><span>Edge Ledger</span></button>
+  <button class="nav-btn" onclick="switchView('ceo', this)"><span>🧭</span><span>CEO &amp; 757</span></button>
+  <button class="nav-btn" onclick="switchView('seeds', this)"><span>📖</span><span>Book Seeds</span></button>
+</nav>
+
+<div class="modal-backdrop" id="installModal" onclick="if(event.target===this) closeInstallModal()">
+  <div class="modal">
+    <h2 style="margin-top:0;">Install Limit Guard on Your Phone</h2>
+    <p style="font-size:0.86rem;"><strong>1. Make sure you opened this page via an HTTPS link</strong> (e.g., Netlify Drop or GitHub Pages—browsers block app installs from Google Docs or local <code>file://</code> paths).</p>
+    <p style="font-size:0.86rem;"><strong>2. iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon (square with up arrow) at the bottom $\rightarrow$ scroll down and tap <strong>Add to Home Screen</strong> $\rightarrow$ <strong>Add</strong>.</p>
+    <p style="font-size:0.86rem;"><strong>3. Android (Chrome):</strong> Tap the browser menu (<strong>&#8942;</strong>) $\rightarrow$ tap <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</p>
+    <button class="btn btn-primary" onclick="closeInstallModal()">Got It</button>
+  </div>
+</div>
+
+<script>
+  // Register Inline Service Worker for Chrome/Android Native PWA Installability
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    const swCode = `
+      const CACHE_NAME = 'limit-guard-v3';
+      self.addEventListener('install', (e) => {
+        self.skipWaiting();
+        e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+      });
+      self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+      self.addEventListener('fetch', (e) => {
+        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+      });
+    `;
+    const swUrl = 'data:application/javascript;charset=utf-8,' + encodeURIComponent(swCode);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+  }
+
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installBtn').textContent = 'Install App Now';
+  });
+
+  async function triggerInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    } else {
+      document.getElementById('installModal').classList.add('open');
+    }
+  }
+  function closeInstallModal() { document.getElementById('installModal').classList.remove('open'); }
+
+  const PILLARS = [
+    { id: 'p1', name: '1. Main Job & Physical Recovery Floor' },
+    { id: 'p2', name: '2. Trade Gate & Cap Discipline (≤3/d, ≤10/wk)' },
+    { id: 'p3', name: '3. Rotating Deep Work (Econ / Spanish / Audit)' },
+    { id: 'p4', name: '4. Book Seed & Signal & Scythe Weekly Issue' },
+    { id: 'p5', name: '5. Ifá Devotion & Ìwà Pẹ̀lẹ́ Alignment' },
+    { id: 'p6', name: '6. Marriage Connection & 8:30 PM Screen Cutoff' },
+    { id: 'p7', name: '7. Sunday Financial Reconciliation & 757 Diligence' }
+  ];
+
+  let state = {
+    trades: [],
+    seeds: [],
+    ceoScores: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 },
+    mvrMode: false,
+    horizon: 'Q1 2027 — Foundations',
+    reChecks: { re1: false, re2: false, re3: false, re4: false }
+  };
+
+  let simCutoff = false, timerSeconds = 60, timerInterval = null, groundingDone = false;
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem('limit_guard_v3_state');
+      if (saved) state = Object.assign(state, JSON.parse(saved));
+    } catch (e) {}
+    document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('horizonSelect').value = state.horizon;
+    ['re1', 're2', 're3', 're4'].forEach(id => { document.getElementById(id).checked = !!state.reChecks[id]; });
+    renderPillars(); renderLedger(); renderSeeds(); updateHUD();
+  }
+
+  function persist() { localStorage.setItem('limit_guard_v3_state', JSON.stringify(state)); updateHUD(); }
+  function switchView(name, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function toggleSimCutoff() {
+    simCutoff = !simCutoff;
+    const btn = document.getElementById('simCutoffBtn');
+    btn.textContent = '8:30 PM Sim: ' + (simCutoff ? 'ON' : 'OFF');
+    btn.classList.toggle('active', simCutoff);
+    evaluateGate();
+  }
+
+  function startGroundingTimer() {
+    if (timerInterval) return;
+    timerSeconds = 60;
+    const disp = document.getElementById('timerDisplay'), btn = document.getElementById('timerBtn');
+    btn.disabled = true; btn.textContent = 'Grounding...';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      disp.textContent = '00:' + String(timerSeconds).padStart(2, '0');
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval); timerInterval = null; groundingDone = true;
+        disp.textContent = 'ALIGNED ✓'; btn.textContent = '60s Reset Complete';
+        evaluateGate();
+      }
+    }, 1000);
+  }
+
+  function getCapCounts() {
+    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date(), day = now.getDay();
+    const monday = new Date(now); monday.setDate(now.getDate() + (day === 0 ? -6 : 1 - day));
+    const monStr = monday.toISOString().slice(0, 10);
+    return {
+      daily: state.trades.filter(t => t.date === today).length,
+      weekly: state.trades.filter(t => t.date >= monStr && t.date <= today).length
+    };
+  }
+
+  function evaluateGate() {
+    const { daily, weekly } = getCapCounts();
+    const capsBlocked = daily >= 3 || weekly >= 10;
+    const c1 = document.getElementById('chkCaps').checked;
+    const c2 = document.getElementById('chkWindow').checked;
+    const c3 = document.getElementById('chkCutoff').checked;
+    const c4 = document.getElementById('chkRisk').checked;
+    const ov = document.getElementById('chkOverride').checked;
+    const strip = document.getElementById('gateStatusStrip'), statusText = document.getElementById('gateStatusText'), unlockBtn = document.getElementById('unlockTicketBtn');
+
+    if (capsBlocked && !ov) {
+      strip.classList.add('locked');
+      statusText.textContent = `LOCKED: Cap reached (${daily}/3 day, ${weekly}/10 wk).`;
+      unlockBtn.disabled = true; unlockBtn.textContent = 'Cap Reached — Tick Override Only for Audit';
+      return;
+    }
+    if (simCutoff && !ov) {
+      strip.classList.add('locked');
+      statusText.textContent = '8:30 PM CUTOFF ACTIVE: Tick Override only to log earlier trade.';
+      unlockBtn.disabled = true; unlockBtn.textContent = 'Past 8:30 PM Cutoff — Override Required';
+      return;
+    }
+    strip.classList.remove('locked');
+    statusText.textContent = simCutoff ? 'OVERRIDE ACTIVE: Post-8:30 PM Audit Logging Only.' : 'GATE READY: Caps open & execution window active.';
+    const ready = c1 && c2 && c3 && c4 && (groundingDone || ov);
+    unlockBtn.disabled = !ready;
+    unlockBtn.textContent = ready ? 'Gate Verified — Unlock Execution Ticket' : 'Complete checks & 60s grounding to unlock';
+  }
+
+  function unlockTicket() {
+    const card = document.getElementById('ticketCard');
+    card.style.opacity = '1'; card.style.pointerEvents = 'auto';
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function saveTrade() {
+    const rVal = parseFloat(document.getElementById('tradeR').value);
+    if (isNaN(rVal)) { alert('Enter a valid R-Multiple (e.g. 2.0 or -1.0).'); return; }
+    state.trades.unshift({
+      id: Date.now(),
+      date: document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10),
+      pair: document.getElementById('tradePair').value,
+      env: document.getElementById('tradeEnv').value,
+      side: document.getElementById('tradeSide').value,
+      regime: document.getElementById('regimeSelect').value,
+      setup: document.getElementById('setupSelect').value,
+      r: rVal,
+      pnl: parseFloat(document.getElementById('tradePnl').value) || 0,
+      emotion: document.getElementById('tradeEmotion').value,
+      rules: document.getElementById('tradeRules').value,
+      notes: document.getElementById('tradeNotes').value.trim()
+    });
+    document.getElementById('tradeR').value = ''; document.getElementById('tradePnl').value = ''; document.getElementById('tradeNotes').value = '';
+    persist(); renderLedger(); evaluateGate();
+    alert('Trade saved to Limit Guard ledger.');
+  }
+
+  function deleteTrade(id) { state.trades = state.trades.filter(t => t.id !== id); persist(); renderLedger(); evaluateGate(); }
+
+  function seedSampleTrades() {
+    state.trades = [
+      { id: 101, date: '2027-01-04', pair: 'MES', env: 'SIM', side: 'Long', regime: 'Trend', setup: 'HTF Level', r: 2.4, pnl: 120, emotion: 'Calm', rules: 'Yes', notes: 'Clean HTF demand bounce.' },
+      { id: 102, date: '2027-01-05', pair: 'MNQ', env: 'SIM', side: 'Short', regime: 'Range', setup: 'VWAP Sweep', r: -1.0, pnl: -50, emotion: 'Calm', rules: 'Yes', notes: 'Stopped cleanly at invalidation.' },
+      { id: 103, date: '2027-01-06', pair: 'MES', env: 'SIM', side: 'Long', regime: 'Trend', setup: 'Range Break', r: 2.1, pnl: 105, emotion: 'Focused', rules: 'Yes', notes: 'Held to 2.1R target.' },
+      ...state.trades
+    ];
+    persist(); renderLedger(); evaluateGate();
+  }
+
+  function renderLedger() {
+    const filter = document.getElementById('envFilter').value;
+    const filtered = filter === 'ALL' ? state.trades : state.trades.filter(t => t.env === filter);
+    document.getElementById('ledgerBody').innerHTML = filtered.map(t => `
+      <tr>
+        <td class="mono">${t.date}</td><td><strong>${t.pair}</strong></td><td>${t.env}</td><td>${t.side}</td>
+        <td class="mono" style="color:${t.r >= 0 ? 'var(--green)' : 'var(--red)'};font-weight:700;">${t.r >= 0 ? '+' : ''}${t.r.toFixed(1)}R</td>
+        <td class="mono">$${t.pnl.toFixed(0)}</td>
+        <td><span class="${t.rules === 'Yes' ? 'tag-ok' : 'tag-bad'}">${t.rules}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteTrade(${t.id})">✕</button></td>
+      </tr>
+    `).join('');
+
+    const simCount = state.trades.filter(t => t.env === 'SIM').length;
+    const pct = Math.min(100, Math.round((simCount / 50) * 100));
+    document.getElementById('simCountText').textContent = `${simCount} / 50 SIM trades logged`;
+    document.getElementById('simPctText').textContent = `${pct}%`;
+    document.getElementById('simProgressBar').style.width = pct + '%';
+
+    const wins = filtered.filter(t => t.r > 0).length;
+    const netR = filtered.reduce((a, t) => a + t.r, 0), avgR = filtered.length ? netR / filtered.length : 0;
+    const netPnl = filtered.reduce((a, t) => a + t.pnl, 0);
+    const compPct = filtered.length ? Math.round((filtered.filter(t => t.rules === 'Yes').length / filtered.length) * 100) : 100;
+
+    document.getElementById('statWinRate').textContent = (filtered.length ? Math.round((wins / filtered.length) * 100) : 0) + '%';
+    document.getElementById('statTotalTrades').textContent = `${filtered.length} trades`;
+    document.getElementById('statAvgR').textContent = (avgR >= 0 ? '+' : '') + avgR.toFixed(2) + 'R';
+    document.getElementById('statCompliance').textContent = compPct + '%';
+    document.getElementById('statNetR').textContent = (netR >= 0 ? '+' : '') + netR.toFixed(1) + 'R';
+    document.getElementById('statNetPnl').textContent = '$' + netPnl.toFixed(2);
+    document.getElementById('edgeGateBadge').textContent = (simCount >= 50 && compPct >= 98 && avgR > 0) ? 'QUALIFIED ✓' : 'IN PROGRESS';
+  }
+
+  function renderPillars() {
+    document.getElementById('pillarsContainer').innerHTML = PILLARS.map(p => {
+      const val = state.ceoScores[p.id] || 0;
+      return `<div class="pillar-row"><div class="pillar-name">${p.name}</div><div class="score-btns">
+        ${[1, 0.5, 0].map(s => `<button class="score-btn ${val === s ? 'active' : ''}" onclick="setPillar('${p.id}', ${s})">${s === 1 ? 'Hit' : s === 0.5 ? '.5' : '0'}</button>`).join('')}
+      </div></div>`;
+    }).join('');
+  }
+  function setPillar(id, val) { state.ceoScores[id] = val; renderPillars(); persist(); }
+  function resetCeoScores() { PILLARS.forEach(p => state.ceoScores[p.id] = 0); renderPillars(); persist(); }
+  function toggleMVR() { state.mvrMode = !state.mvrMode; persist(); }
+  function saveCeoState() {
+    state.horizon = document.getElementById('horizonSelect').value;
+    ['re1', 're2', 're3', 're4'].forEach(id => { state.reChecks[id] = document.getElementById(id).checked; });
+    persist();
+  }
+
+  function updateHUD() {
+    const { daily, weekly } = getCapCounts();
+    document.getElementById('hudDaily').textContent = `${daily} / 3`;
+    document.getElementById('hudWeekly').textContent = `${weekly} / 10`;
+    document.getElementById('hudSim').textContent = `${state.trades.filter(t => t.env === 'SIM').length} / 50`;
+    const pts = Object.values(state.ceoScores).reduce((a, b) => a + b, 0);
+    const pct = Math.round((pts / 7) * 100);
+    document.getElementById('hudCeo').textContent = pct + '%';
+    document.getElementById('ceoScorePct').textContent = pct + '%';
+    document.getElementById('ceoScorePts').textContent = `${pts.toFixed(1)} / 7.0 pts`;
+    document.getElementById('opModeLabel').textContent = state.mvrMode ? 'MVR Floor' : 'Standard';
+    document.getElementById('opModeDesc').textContent = state.mvrMode ? '15m floor + sleep/home protected' : 'Full 60m blocks & weekly issue';
+    document.getElementById('rhythmBadge').textContent = state.mvrMode ? 'MVR MODE' : 'STANDARD';
+  }
+
+  function updateSeedWords() {
+    const txt = document.getElementById('seedReflection').value.trim();
+    const count = txt ? txt.split(/\s+/).length : 0;
+    const el = document.getElementById('seedWordCount');
+    el.textContent = `${count} words`;
+    el.style.color = (count >= 50 && count <= 100) ? 'var(--green)' : 'var(--gold)';
+  }
+
+  function saveBookSeed() {
+    const seed = {
+      id: Date.now(), date: new Date().toISOString().slice(0, 10),
+      track: document.getElementById('seedTrack').value,
+      source: document.getElementById('seedSource').value.trim(),
+      quote: document.getElementById('seedQuote').value.trim(),
+      reflection: document.getElementById('seedReflection').value.trim()
+    };
+    if (!seed.quote && !seed.reflection) return;
+    state.seeds.unshift(seed);
+    document.getElementById('seedSource').value = ''; document.getElementById('seedQuote').value = ''; document.getElementById('seedReflection').value = '';
+    updateSeedWords(); persist(); renderSeeds();
+  }
+
+  function renderSeeds() {
+    const el = document.getElementById('seedsList');
+    if (!state.seeds.length) { el.innerHTML = '<p style="font-size:0.83rem;color:var(--ink-muted);">No Book Seeds logged yet.</p>'; return; }
+    el.innerHTML = state.seeds.map(s => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gold);font-weight:700;"><span>${s.track} • ${s.source || 'Study Note'}</span><span class="mono">${s.date}</span></div>
+      ${s.quote ? `<blockquote style="margin:6px 0;padding-left:10px;border-left:3px solid var(--gold);font-style:italic;font-size:0.84rem;">"${s.quote}"</blockquote>` : ''}
+      <p style="margin:6px 0 0;font-size:0.83rem;">${s.reflection}</p>
+    </div>`).join('');
+  }
+
+  function copyWeeklyAudit() {
+    const txt = `LIMIT GUARD WEEKLY EDGE AUDIT\nSim Progress: ${state.trades.filter(t => t.env === 'SIM').length}/50\nCompliance: ${document.getElementById('statCompliance').textContent}\nAvg R: ${document.getElementById('statAvgR').textContent}\nNet: ${document.getElementById('statNetR').textContent} (${document.getElementById('statNetPnl').textContent})`;
+    navigator.clipboard.writeText(txt); alert('Weekly Edge Audit copied.');
+  }
+
+  function copyCeoBrief() {
+    const txt = `LIMIT GUARD SUNDAY CEO BRIEF (${state.horizon})\nScore: ${document.getElementById('ceoScorePts').textContent} (${document.getElementById('ceoScorePct').textContent})\n` +
+      PILLARS.map(p => `- ${p.name}: ${state.ceoScores[p.id] || 0}`).join('\n');
+    navigator.clipboard.writeText(txt); alert('CEO Weekly Brief copied.');
+  }
+
+  function downloadFile(filename, content, type) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click();
+  }
+  function exportAllJSON() { downloadFile(`limit-guard-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 2), 'application/json'); }
+  function exportTradesCSV() {
+    const rows = [['Date','Pair','Env','Side','R','PnL','Rules','Notes'], ...state.trades.map(t => [t.date, t.pair, t.env, t.side, t.r, t.pnl, t.rules, `"${(t.notes||'').replace(/"/g,'""')}"`])];
+    downloadFile('limit-guard-trades.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+  }
+  function exportSeedsCSV() {
+    const rows = [['Date','Track','Source','Quote','Reflection'], ...state.seeds.map(s => [s.date, s.track, `"${(s.source||'').replace(/"/g,'""')}"`, `"${(s.quote||'').replace(/"/g,'""')}"`, `"${(s.reflection||'').replace(/"/g,'""')}"`])];
+    downloadFile('limit-guard-book-seeds.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+  }
+
+  loadState(); evaluateGate();
+</script>
+</body>
+</html>
