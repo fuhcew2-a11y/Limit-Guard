@@ -263,6 +263,8 @@
       <button id="installBtn" class="pill-btn install-highlight" onclick="triggerInstall()">+ Install App</button>
       <button id="simCutoffBtn" class="pill-btn" onclick="toggleSimCutoff()">8:30 PM Sim: OFF</button>
       <button class="pill-btn" onclick="exportAllJSON()">Backup</button>
+      <button class="pill-btn" onclick="document.getElementById('limitGuardRestoreFile').click()">Restore</button>
+      <input type="file" id="limitGuardRestoreFile" accept="application/json,.json" style="display:none;" onchange="importLimitGuardJSON(event)">
     </div>
   </div>
 
@@ -788,6 +790,60 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click();
   }
   function exportAllJSON() { downloadFile(`limit-guard-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 2), 'application/json'); }
+function importLimitGuardJSON(event) {
+  var file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var parsed = JSON.parse(reader.result);
+      // Current Backup exports raw state; tolerate wrapped shape too.
+      var incoming = (parsed && parsed.state && typeof parsed.state === 'object')
+        ? parsed.state : parsed;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+        alert('Restore failed: no Limit Guard state found in that file. Nothing was changed.');
+        return;
+      }
+      if ((incoming.trades !== undefined && !Array.isArray(incoming.trades)) ||
+          (incoming.seeds !== undefined && !Array.isArray(incoming.seeds))) {
+        alert('Restore failed: trades/seeds in that file are not lists. Nothing was changed.');
+        return;
+      }
+      var tradeCount = Array.isArray(incoming.trades) ? incoming.trades.length : 0;
+      var seedCount = Array.isArray(incoming.seeds) ? incoming.seeds.length : 0;
+      if (!confirm('Restore Limit Guard backup? This replaces current data on this device with ' +
+          tradeCount + ' trade(s) and ' + seedCount + ' Book Seed(s) from the file.')) return;
+      // Merge over defaults so missing/older fields never wipe structure;
+      // nested ceoScores/reChecks merge field-by-field.
+      var defaults = {
+        trades: [],
+        seeds: [],
+        ceoScores: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 },
+        mvrMode: false,
+        horizon: 'Q1 2027 — Foundations',
+        reChecks: { re1: false, re2: false, re3: false, re4: false }
+      };
+      state = Object.assign({}, defaults, incoming);
+      state.ceoScores = Object.assign({}, defaults.ceoScores, incoming.ceoScores || {});
+      state.reChecks = Object.assign({}, defaults.reChecks, incoming.reChecks || {});
+      if (!Array.isArray(state.trades)) state.trades = [];
+      if (!Array.isArray(state.seeds)) state.seeds = [];
+      // Mirror loadState() refresh exactly, then persist + gate.
+      document.getElementById('horizonSelect').value = state.horizon;
+      ['re1', 're2', 're3', 're4'].forEach(function (id) {
+        document.getElementById(id).checked = !!state.reChecks[id];
+      });
+      renderPillars(); renderLedger(); renderSeeds();
+      persist();
+      evaluateGate();
+      alert('Limit Guard backup restored.');
+    } catch (e) {
+      alert('Restore failed: that file is not valid Limit Guard JSON. Nothing was changed.');
+    }
+  };
+  reader.readAsText(file);
+}
   function exportTradesCSV() {
     const rows = [['Date','Pair','Env','Side','R','PnL','Rules','Notes'], ...state.trades.map(t => [t.date, t.pair, t.env, t.side, t.r, t.pnl, t.rules, `"${(t.notes||'').replace(/"/g,'""')}"`])];
     downloadFile('limit-guard-trades.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
