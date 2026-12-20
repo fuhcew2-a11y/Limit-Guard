@@ -436,6 +436,7 @@
       <div id="pillarsContainer"></div>
       <div class="btn-row">
         <button class="btn btn-primary" style="flex:2;" onclick="copyCeoBrief()">Copy CEO Weekly Brief</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="copyStatus()">Copy Status for Agents</button>
         <button class="btn btn-outline" style="flex:1;" onclick="resetCeoScores()">Reset</button>
       </div>
     </div>
@@ -534,8 +535,8 @@
 
   const PILLARS = [
     { id: 'p1', name: '1. Main Job & Physical Recovery Floor' },
-    { id: 'p2', name: '2. Trade Gate & Cap Discipline (≤3/d, ≤10/wk)' },
-    { id: 'p3', name: '3. Rotating Deep Work (Econ / Spanish / Audit)' },
+    { id: 'p2', name: '2. Trade Gate & Cap Discipline (<3/d, <10/wk)' },
+    { id: 'p3', name: '3. Rotating Deep Work (Econ / Spanish + Yorùbá)' },
     { id: 'p4', name: '4. Book Seed & Signal & Scythe Weekly Issue' },
     { id: 'p5', name: '5. Ifá Devotion & Ìwà Pẹ̀lẹ́ Alignment' },
     { id: 'p6', name: '6. Marriage Connection & 8:30 PM Screen Cutoff' },
@@ -778,10 +779,43 @@
     navigator.clipboard.writeText(txt); alert('Weekly Edge Audit copied.');
   }
 
+  function weekRange() {
+    const now = new Date(), day = now.getDay();
+    const monday = new Date(now); monday.setDate(now.getDate() + (day === 0 ? -6 : 1 - day));
+    const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+    const jan1 = new Date(monday.getFullYear(), 0, 1);
+    const week = Math.ceil((((monday - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+    const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    return { monday, sunday, label: `Week ${week}: ${fmt(monday)}–${fmt(sunday)}` };
+  }
   function copyCeoBrief() {
-    const txt = `LIMIT GUARD SUNDAY CEO BRIEF (${state.horizon})\nScore: ${document.getElementById('ceoScorePts').textContent} (${document.getElementById('ceoScorePct').textContent})\n` +
-      PILLARS.map(p => `- ${p.name}: ${state.ceoScores[p.id] || 0}`).join('\n');
+    const { monday, label } = weekRange();
+    const monStr = monday.toISOString().slice(0, 10);
+    const weekTrades = state.trades.filter(tr => tr.date >= monStr);
+    const gateBreaks = weekTrades.filter(tr => tr.rules !== 'Yes').length;
+    const lines = PILLARS.map(p => {
+      const val = state.ceoScores[p.id] || 0;
+      let line = `- ${p.name}: ${val}`;
+      if (val < 1) {
+        const note = prompt(`Optional 1-line note for ${p.name} (${val}) — leave blank to skip:`, '');
+        if (note && note.trim()) line += ` — ${note.trim()}`;
+      }
+      return line;
+    });
+    const txt = `LIMIT GUARD SUNDAY CEO BRIEF (${state.horizon})\n${label}\nScore: ${document.getElementById('ceoScorePts').textContent} (${document.getElementById('ceoScorePct').textContent})\n` +
+      lines.join('\n') +
+      `\nTrades this week: ${weekTrades.length} | Gate breaks: ${gateBreaks}`;
     navigator.clipboard.writeText(txt); alert('CEO Weekly Brief copied.');
+  }
+  function copyStatus() {
+    const { daily, weekly } = getCapCounts();
+    const sim = state.trades.filter(tr => tr.env === 'SIM').length;
+    const pts = Object.values(state.ceoScores).reduce((a, b) => a + b, 0);
+    const txt = `Limit Guard Status — ${new Date().toISOString().slice(0, 10)}\n` +
+      `Trades today: ${daily} · Trades this week: ${weekly} · Sim gate: ${sim}/50\n` +
+      `CEO score: ${pts.toFixed(1)}/7.0 (${Math.round((pts / 7) * 100)}%) · Mode: ${state.mvrMode ? 'MVR' : 'Standard'}\n` +
+      `Book Seeds: ${state.seeds.length}`;
+    navigator.clipboard.writeText(txt); alert('Status copied — paste it to your agents.');
   }
 
   function downloadFile(filename, content, type) {
