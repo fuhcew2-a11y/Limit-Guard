@@ -260,7 +260,6 @@
       <div class="brand-sub">Handle &amp; Heritage Suite • CEO &amp; Trade Gate</div>
     </div>
     <div class="header-actions">
-      <button id="installBtn" class="pill-btn install-highlight" onclick="triggerInstall()">+ Install App</button>
       <button id="simCutoffBtn" class="pill-btn" onclick="toggleSimCutoff()">8:30 PM Sim: OFF</button>
       <button class="pill-btn" onclick="exportAllJSON()">Backup</button>
       <button class="pill-btn" onclick="document.getElementById('limitGuardRestoreFile').click()">Restore</button>
@@ -520,7 +519,6 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    document.getElementById('installBtn').textContent = 'Install App Now';
   });
 
   async function triggerInstall() {
