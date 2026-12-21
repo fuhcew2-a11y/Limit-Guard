@@ -354,8 +354,8 @@
         <label class="field">Direction
           <select id="tradeSide"><option value="Long">Long</option><option value="Short">Short</option></select>
         </label>
-        <label class="field">Result (R-Multiple)<input type="text" inputmode="decimal" id="tradeR" placeholder="e.g. 2.2 or -1.0" /></label>
-        <label class="field">Net P&amp;L ($ optional)<input type="text" inputmode="decimal" id="tradePnl" placeholder="e.g. 110 or -50" /></label>
+        <label class="field">Result (R-Multiple)<span style="display:flex;gap:6px;"><button type="button" class="btn btn-danger" style="font-size:1.3rem;padding:2px 18px;" onclick="toggleSign('tradeR')">−</button><input type="text" inputmode="decimal" id="tradeR" placeholder="e.g. 2.2 or -1.0" style="flex:1;" /></span></label>
+        <label class="field">Net P&amp;L ($ optional)<span style="display:flex;gap:6px;"><button type="button" class="btn btn-danger" style="font-size:1.3rem;padding:2px 18px;" onclick="toggleSign('tradePnl')">−</button><input type="text" inputmode="decimal" id="tradePnl" placeholder="e.g. 110 or -50" style="flex:1;" /></span></label>
         <label class="field">Entry Level (optional)<input type="text" inputmode="decimal" id="tradeEntry" oninput="updateCalc()" placeholder="e.g. 21450.25" /></label>
         <label class="field">Stop Loss (optional)<input type="text" inputmode="decimal" id="tradeStop" oninput="updateCalc()" placeholder="e.g. 21430.00" /></label>
         <label class="field">Take Profit (optional)<input type="text" inputmode="decimal" id="tradeTP" oninput="updateCalc()" placeholder="e.g. 21490.00" /></label>
@@ -403,6 +403,7 @@
         <div class="stat-tile"><div class="k">Rule Compliance</div><div class="v mono" id="statCompliance">100%</div><div class="s">Threshold ≥ 98%</div></div>
         <div class="stat-tile"><div class="k">Net R / P&amp;L</div><div class="v mono" id="statNetR">0.0R</div><div class="s mono" id="statNetPnl">$0.00</div></div>
       </div>
+      <p class="card-desc" id="weeklyRollup">Weekly rollup: —</p>
       <div class="btn-row" style="align-items:center;">
         <select id="envFilter" style="width:auto; flex:1;" onchange="renderLedger()">
           <option value="ALL">All Environments</option>
@@ -646,12 +647,22 @@
     unlockBtn.textContent = ready ? 'Gate Verified — Unlock Execution Ticket' : 'Complete checks & 60s grounding to unlock';
   }
 
+  function setTicketLocked(locked) {
+    document.querySelectorAll('#ticketCard input, #ticketCard select, #ticketCard textarea, #ticketCard button')
+      .forEach(el => el.disabled = locked);
+  }
   function unlockTicket() {
     const card = document.getElementById('ticketCard');
     card.style.opacity = '1'; card.style.pointerEvents = 'auto';
+    setTicketLocked(false);
     card.scrollIntoView({ behavior: 'smooth' });
   }
 
+  function toggleSign(id) {
+    const el = document.getElementById(id);
+    el.value = el.value.startsWith('-') ? el.value.slice(1) : '-' + el.value;
+    el.focus();
+  }
   const POINT_VALUE = { MNQ: 2, NQ: 20, MES: 5, MGC: 10, MCL: 100, M6E: 12500 };
   let pendingShot = '';
   function loadShot(input) {
@@ -698,6 +709,9 @@
     const calc = calcTrade();
     const rVal = parseNum('tradeR') !== null ? parseNum('tradeR') : (calc.r !== null ? Math.round(calc.r * 100) / 100 : null);
     if (rVal === null) { alert('Enter a valid R-Multiple (e.g. 2.0 or -1.0).'); return; }
+    const entryVal = parseNum('tradeEntry');
+    const dup = state.trades.some(x => x.date === (document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10)) && x.pair === document.getElementById('tradePair').value && entryVal !== null && x.entry === entryVal && x.r === rVal);
+    if (dup && !confirm('Possible duplicate: same date, instrument, entry and R already logged. Save anyway?')) return;
     state.trades.unshift({
       id: Date.now(),
       date: document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10),
@@ -760,6 +774,10 @@
     document.getElementById('statTotalTrades').textContent = `${filtered.length} trades`;
     document.getElementById('statAvgR').textContent = (avgR >= 0 ? '+' : '') + avgR.toFixed(2) + 'R';
     document.getElementById('statCompliance').textContent = compPct + '%';
+    const wk = state.trades.filter(x => { const d = new Date(x.date), now = new Date(), day = now.getDay(); const mon = new Date(now); mon.setDate(now.getDate() + (day === 0 ? -6 : 1 - day)); mon.setHours(0,0,0,0); return d >= mon; });
+    const wkWins = wk.filter(x => x.r > 0).length, wkExp = wk.length ? wk.reduce((a,x) => a + x.r, 0) / wk.length : 0;
+    const wkBreaks = wk.filter(x => x.rules !== 'Yes').length;
+    document.getElementById('weeklyRollup').textContent = 'Weekly rollup (Sun CEO): ' + wk.length + ' trades · win rate ' + (wk.length ? Math.round(wkWins / wk.length * 100) : 0) + '% · expectancy ' + wkExp.toFixed(2) + 'R · gate breaks ' + wkBreaks + ' · compliance ' + compPct + '%';
     document.getElementById('statNetR').textContent = (netR >= 0 ? '+' : '') + netR.toFixed(1) + 'R';
     document.getElementById('statNetPnl').textContent = '$' + netPnl.toFixed(2);
     document.getElementById('edgeGateBadge').textContent = (simCount >= 50 && compPct >= 98 && avgR > 0) ? 'QUALIFIED ✓' : 'IN PROGRESS';
@@ -931,9 +949,14 @@ function importLimitGuardJSON(event) {
   };
   reader.readAsText(file);
 }
+  function exportStamp(ext) {
+    const last = state.trades[0];
+    const stamp = new Date().toISOString().slice(0, 10) + (last ? '_' + last.pair + '_' + last.side : '');
+    return 'limit-guard-trades_' + stamp + '.' + ext;
+  }
   function exportTradesCSV() {
     const rows = [['Date','Pair','Env','Side','R','PnL','Contracts','Entry','Stop','TakeProfit','Exit','Points','PlannedRR','Rules','Notes'], ...state.trades.map(t => [t.date, t.pair, t.env, t.side, t.r, t.pnl, t.contracts ?? '', t.entry ?? '', t.stop ?? '', t.takeProfit ?? '', t.exit ?? '', t.points ?? '', t.plannedRR ?? '', t.rules, `"${(t.notes||'').replace(/"/g,'""')}"`])];
-    downloadFile('limit-guard-trades.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+    downloadFile(exportStamp('csv'), rows.map(r => r.join(',')).join('\n'), 'text/csv');
   }
   function exportTradesExcel() {
     const head = ['Date','Pair','Env','Side','Contracts','Entry','Stop','TakeProfit','Exit','Points','PlannedRR','R','PnL','Rules','Emotion','Notes','Screenshot'];
@@ -942,14 +965,14 @@ function importLimitGuardJSON(event) {
     const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Trades"><Table>' +
       [head, ...rows].map(r => '<Row>' + r.map(c => '<Cell><Data ss:Type="' + (typeof c === 'number' ? 'Number' : 'String') + '">' + esc(c) + '</Data></Cell>').join('') + '</Row>').join('') +
       '</Table></Worksheet></Workbook>';
-    downloadFile('limit-guard-trades.xls', xml, 'application/vnd.ms-excel');
+    downloadFile(exportStamp('xls'), xml, 'application/vnd.ms-excel');
   }
   function exportSeedsCSV() {
     const rows = [['Date','Track','Source','Quote','Reflection'], ...state.seeds.map(s => [s.date, s.track, `"${(s.source||'').replace(/"/g,'""')}"`, `"${(s.quote||'').replace(/"/g,'""')}"`, `"${(s.reflection||'').replace(/"/g,'""')}"`])];
     downloadFile('limit-guard-book-seeds.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
   }
 
-  loadState(); evaluateGate();
+  loadState(); evaluateGate(); setTicketLocked(true);
 </script>
 </body>
 </html>
