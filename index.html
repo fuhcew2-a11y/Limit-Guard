@@ -338,6 +338,7 @@
           <select id="tradePair">
             <option value="MES">MES (Micro E-mini S&amp;P 500)</option>
             <option value="MNQ">MNQ (Micro E-mini Nasdaq-100)</option>
+            <option value="NQ">NQ (E-mini Nasdaq-100)</option>
             <option value="MGC">MGC (Micro Gold)</option>
             <option value="MCL">MCL (Micro WTI Crude)</option>
             <option value="M6E">M6E (Micro Euro FX)</option>
@@ -353,8 +354,12 @@
         <label class="field">Direction
           <select id="tradeSide"><option value="Long">Long</option><option value="Short">Short</option></select>
         </label>
-        <label class="field">Result (R-Multiple)<input type="number" step="0.1" id="tradeR" placeholder="e.g. 2.2 or -1.0" /></label>
-        <label class="field">Net P&amp;L ($ optional)<input type="number" step="1" id="tradePnl" placeholder="e.g. 110 or -50" /></label>
+        <label class="field">Result (R-Multiple)<input type="text" inputmode="decimal" id="tradeR" placeholder="e.g. 2.2 or -1.0" /></label>
+        <label class="field">Net P&amp;L ($ optional)<input type="text" inputmode="decimal" id="tradePnl" placeholder="e.g. 110 or -50" /></label>
+        <label class="field">Entry Level (optional)<input type="text" inputmode="decimal" id="tradeEntry" placeholder="e.g. 21450.25" /></label>
+        <label class="field">Stop Loss (optional)<input type="text" inputmode="decimal" id="tradeStop" placeholder="e.g. 21430.00" /></label>
+        <label class="field">Take Profit (optional)<input type="text" inputmode="decimal" id="tradeTP" placeholder="e.g. 21490.00" /></label>
+        <label class="field">Exit Level (optional)<input type="text" inputmode="decimal" id="tradeExit" placeholder="e.g. 21430.00" /></label>
         <label class="field">Emotional State
           <select id="tradeEmotion">
             <option value="Calm &amp; Grounded">Calm &amp; Grounded</option>
@@ -643,9 +648,14 @@
     card.scrollIntoView({ behavior: 'smooth' });
   }
 
+  function parseNum(id) {
+    const raw = document.getElementById(id).value.trim().replace(/[−–—]/g, '-').replace(/[$,]/g, '');
+    const v = parseFloat(raw);
+    return isNaN(v) ? null : v;
+  }
   function saveTrade() {
-    const rVal = parseFloat(document.getElementById('tradeR').value);
-    if (isNaN(rVal)) { alert('Enter a valid R-Multiple (e.g. 2.0 or -1.0).'); return; }
+    const rVal = parseNum('tradeR');
+    if (rVal === null) { alert('Enter a valid R-Multiple (e.g. 2.0 or -1.0).'); return; }
     state.trades.unshift({
       id: Date.now(),
       date: document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10),
@@ -655,12 +665,14 @@
       regime: document.getElementById('regimeSelect').value,
       setup: document.getElementById('setupSelect').value,
       r: rVal,
-      pnl: parseFloat(document.getElementById('tradePnl').value) || 0,
+      pnl: parseNum('tradePnl') || 0,
+      entry: parseNum('tradeEntry'), stop: parseNum('tradeStop'),
+      takeProfit: parseNum('tradeTP'), exit: parseNum('tradeExit'),
       emotion: document.getElementById('tradeEmotion').value,
       rules: document.getElementById('tradeRules').value,
       notes: document.getElementById('tradeNotes').value.trim()
     });
-    document.getElementById('tradeR').value = ''; document.getElementById('tradePnl').value = ''; document.getElementById('tradeNotes').value = '';
+    ['tradeR','tradePnl','tradeEntry','tradeStop','tradeTP','tradeExit','tradeNotes'].forEach(id => document.getElementById(id).value = '');
     persist(); renderLedger(); evaluateGate();
     alert('Trade saved to Limit Guard ledger.');
   }
@@ -877,7 +889,7 @@ function importLimitGuardJSON(event) {
   reader.readAsText(file);
 }
   function exportTradesCSV() {
-    const rows = [['Date','Pair','Env','Side','R','PnL','Rules','Notes'], ...state.trades.map(t => [t.date, t.pair, t.env, t.side, t.r, t.pnl, t.rules, `"${(t.notes||'').replace(/"/g,'""')}"`])];
+    const rows = [['Date','Pair','Env','Side','R','PnL','Entry','Stop','TakeProfit','Exit','Rules','Notes'], ...state.trades.map(t => [t.date, t.pair, t.env, t.side, t.r, t.pnl, t.entry ?? '', t.stop ?? '', t.takeProfit ?? '', t.exit ?? '', t.rules, `"${(t.notes||'').replace(/"/g,'""')}"`])];
     downloadFile('limit-guard-trades.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
   }
   function exportSeedsCSV() {
