@@ -569,7 +569,11 @@
       const saved = localStorage.getItem('limit_guard_v3_state');
       if (saved) state = Object.assign(state, JSON.parse(saved));
     } catch (e) {}
-    document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
+    // Sign migration: P&L sign must match R sign (fixes +185 on a -1R loss).
+    let signFixed = false;
+    (state.trades || []).forEach(tr => { if (tr.r < 0 && tr.pnl > 0) { tr.pnl = -tr.pnl; signFixed = true; } if (tr.r > 0 && tr.pnl < 0) { tr.pnl = -tr.pnl; signFixed = true; } });
+    if (signFixed) localStorage.setItem('limit_guard_v3_state', JSON.stringify(state));
+    document.getElementById('tradeDate').value = localDate();
     document.getElementById('horizonSelect').value = state.horizon;
     ['re1', 're2', 're3', 're4'].forEach(id => { document.getElementById(id).checked = !!state.reChecks[id]; });
     renderPillars(); renderLedger(); renderSeeds(); updateHUD();
@@ -608,7 +612,7 @@
   }
 
   function getCapCounts() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate();
     const now = new Date(), day = now.getDay();
     const monday = new Date(now); monday.setDate(now.getDate() + (day === 0 ? -6 : 1 - day));
     const monStr = monday.toISOString().slice(0, 10);
@@ -658,6 +662,7 @@
     card.scrollIntoView({ behavior: 'smooth' });
   }
 
+  function localDate() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function toggleSign(id) {
     const el = document.getElementById(id);
     el.value = el.value.startsWith('-') ? el.value.slice(1) : '-' + el.value;
@@ -709,19 +714,23 @@
     const calc = calcTrade();
     const rVal = parseNum('tradeR') !== null ? parseNum('tradeR') : (calc.r !== null ? Math.round(calc.r * 100) / 100 : null);
     if (rVal === null) { alert('Enter a valid R-Multiple (e.g. 2.0 or -1.0).'); return; }
+    let pnlVal = parseNum('tradePnl') !== null ? parseNum('tradePnl') : (calc.dollars !== null ? Math.round(calc.dollars * 100) / 100 : 0);
+    if (rVal < 0 && pnlVal > 0) pnlVal = -pnlVal;
+    if (rVal > 0 && pnlVal < 0) pnlVal = -pnlVal;
+    if (pendingShot && parseNum('tradeEntry') === null && !confirm('Screenshot attached but Entry/Stop/TP/Exit are blank — exports will show blank levels. Save anyway?')) return;
     const entryVal = parseNum('tradeEntry');
-    const dup = state.trades.some(x => x.date === (document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10)) && x.pair === document.getElementById('tradePair').value && entryVal !== null && x.entry === entryVal && x.r === rVal);
+    const dup = state.trades.some(x => x.date === (document.getElementById('tradeDate').value || localDate()) && x.pair === document.getElementById('tradePair').value && entryVal !== null && x.entry === entryVal && x.r === rVal);
     if (dup && !confirm('Possible duplicate: same date, instrument, entry and R already logged. Save anyway?')) return;
     state.trades.unshift({
       id: Date.now(),
-      date: document.getElementById('tradeDate').value || new Date().toISOString().slice(0, 10),
+      date: document.getElementById('tradeDate').value || localDate(),
       pair: document.getElementById('tradePair').value,
       env: document.getElementById('tradeEnv').value,
       side: document.getElementById('tradeSide').value,
       regime: document.getElementById('regimeSelect').value,
       setup: document.getElementById('setupSelect').value,
       r: rVal,
-      pnl: parseNum('tradePnl') !== null ? parseNum('tradePnl') : (calc.dollars !== null ? Math.round(calc.dollars * 100) / 100 : 0),
+      pnl: pnlVal,
       contracts: calc.contracts, points: calc.points, plannedRR: calc.plannedRR, shot: pendingShot,
       entry: parseNum('tradeEntry'), stop: parseNum('tradeStop'),
       takeProfit: parseNum('tradeTP'), exit: parseNum('tradeExit'),
@@ -825,7 +834,7 @@
 
   function saveBookSeed() {
     const seed = {
-      id: Date.now(), date: new Date().toISOString().slice(0, 10),
+      id: Date.now(), date: localDate(),
       track: document.getElementById('seedTrack').value,
       source: document.getElementById('seedSource').value.trim(),
       quote: document.getElementById('seedQuote').value.trim(),
@@ -884,7 +893,7 @@
     const { daily, weekly } = getCapCounts();
     const sim = state.trades.filter(tr => tr.env === 'SIM').length;
     const pts = Object.values(state.ceoScores).reduce((a, b) => a + b, 0);
-    const txt = `Limit Guard Status — ${new Date().toISOString().slice(0, 10)}\n` +
+    const txt = `Limit Guard Status — ${localDate()}\n` +
       `Trades today: ${daily} · Trades this week: ${weekly} · Sim gate: ${sim}/50\n` +
       `CEO score: ${pts.toFixed(1)}/7.0 (${Math.round((pts / 7) * 100)}%) · Mode: ${state.mvrMode ? 'MVR' : 'Standard'}\n` +
       `Book Seeds: ${state.seeds.length}\n` +
@@ -899,7 +908,7 @@
   function downloadFile(filename, content, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click();
   }
-  function exportAllJSON() { downloadFile(`limit-guard-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 2), 'application/json'); }
+  function exportAllJSON() { downloadFile(`limit-guard-backup-${localDate()}.json`, JSON.stringify(state, null, 2), 'application/json'); }
 function importLimitGuardJSON(event) {
   var file = event.target.files && event.target.files[0];
   event.target.value = '';
@@ -956,7 +965,7 @@ function importLimitGuardJSON(event) {
 }
   function exportStamp(ext) {
     const last = state.trades[0];
-    const stamp = new Date().toISOString().slice(0, 10) + (last ? '_' + last.pair + '_' + last.side : '');
+    const stamp = localDate() + (last ? '_' + last.pair + '_' + last.side : '');
     return 'limit-guard-trades_' + stamp + '.' + ext;
   }
   function exportTradesCSV() {
