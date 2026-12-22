@@ -887,7 +887,12 @@
     const txt = `Limit Guard Status — ${new Date().toISOString().slice(0, 10)}\n` +
       `Trades today: ${daily} · Trades this week: ${weekly} · Sim gate: ${sim}/50\n` +
       `CEO score: ${pts.toFixed(1)}/7.0 (${Math.round((pts / 7) * 100)}%) · Mode: ${state.mvrMode ? 'MVR' : 'Standard'}\n` +
-      `Book Seeds: ${state.seeds.length}`;
+      `Book Seeds: ${state.seeds.length}\n` +
+      document.getElementById('weeklyRollup').textContent + '\n' +
+      (state.trades[0] ? `Last trade: ${state.trades[0].date} ${state.trades[0].pair} ${state.trades[0].side} ${state.trades[0].r}R` +
+        (state.trades[0].points != null ? ` · ${Number(state.trades[0].points).toFixed(2)} pts` : '') +
+        ` · $${Number(state.trades[0].pnl || 0).toFixed(2)} · rules ${state.trades[0].rules}` +
+        ` · screenshot ${state.trades[0].shot ? 'attached' : 'none'}` : 'Last trade: none logged');
     navigator.clipboard.writeText(txt); alert('Status copied — paste it to your agents.');
   }
 
