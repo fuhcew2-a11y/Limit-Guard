@@ -262,6 +262,7 @@
     <div class="header-actions">
       <button id="simCutoffBtn" class="pill-btn" onclick="toggleSimCutoff()">8:30 PM Sim: OFF</button>
       <button class="pill-btn" onclick="exportAllJSON()">Backup</button>
+      <span id="lastBackup" style="font-size:0.72rem;"></span>
       <button class="pill-btn" onclick="document.getElementById('limitGuardRestoreFile').click()">Restore</button>
       <input type="file" id="limitGuardRestoreFile" accept="application/json,.json" style="display:none;" onchange="importLimitGuardJSON(event)">
     </div>
@@ -286,10 +287,10 @@
     <div class="card">
       <div class="step-tag">Step 1 (Before Entry) • Cap, Cutoff &amp; State Gate</div>
       <h2>Pre-Execution Guardrail Check</h2>
-      <p class="card-desc">Enforces 1–3 trades/day, ≤10 trades/week, 6:30–7:30 PM EST window, and 8:30 PM hard screen cutoff.</p>
+      <p class="card-desc">Enforces 1–3 trades/day, ≤10 trades/week, 6:30–7:15 PM ET entry gates (8:30 PM ET hard screen cutoff).</p>
 
       <label class="check-item"><input type="checkbox" id="chkCaps" onchange="evaluateGate()" /><span><strong>Trade Caps Clear:</strong> Fewer than 3 trades logged today and fewer than 10 trades logged this Mon–Sun week.</span></label>
-      <label class="check-item"><input type="checkbox" id="chkWindow" onchange="evaluateGate()" /><span><strong>Session &amp; Liquidity Rule:</strong> Trading inside designated window (6:30–7:30 PM EST restricted to Sim replay/level lab; zero impulsive entries).</span></label>
+      <label class="check-item"><input type="checkbox" id="chkWindow" onchange="evaluateGate()" /><span><strong>Session &amp; Liquidity Rule:</strong> Trading inside designated window (6:30–7:15 PM ET entry gates (8:30 PM ET hard screen cutoff); zero impulsive entries).</span></label>
       <label class="check-item"><input type="checkbox" id="chkCutoff" onchange="evaluateGate()" /><span><strong>Hard Cutoff Respect:</strong> Not past the 8:30 PM weekday screen cutoff unless explicitly logging/reviewing an earlier trade.</span></label>
     </div>
 
@@ -456,7 +457,7 @@
       <label class="check-item"><input type="checkbox" id="re1" onchange="saveCeoState()" /><span><strong>VA Non-Judicial Foreclosure Gate:</strong> Confirmed trustee sale notice, 10% deposit readiness, 14–30d close, and senior/IRS lien check.</span></label>
       <label class="check-item"><input type="checkbox" id="re2" onchange="saveCeoState()" /><span><strong>Tax Delinquent / Judicial Sale Screen:</strong> Checked Norfolk/Chesapeake Treasurer records, redemption window, and capped bid at ≤65% ARV minus rehab.</span></label>
       <label class="check-item"><input type="checkbox" id="re3" onchange="saveCeoState()" /><span><strong>Lease-Option Guardrail:</strong> Recorded Memorandum of Option planned, lease separated from option contract, and underlying mortgage verified.</span></label>
-      <label class="check-item"><input type="checkbox" id="re4" onchange="saveCeoState()" /><span><strong>Cash-Flow &amp; Reserve Stress Test:</strong> Modeled against local rent benchmarks (~$2,048 blended / ~$1,676 Norfolk / ~$2,328 Chesapeake) + full reserve buffer.</span></label>
+      <label class="check-item"><input type="checkbox" id="re4" onchange="saveCeoState()" /><span><strong>Cash-Flow &amp; Reserve Stress Test:</strong> HUD FY2027 3BR FMR $2,298 gross (eff. Oct 2026); Norfolk $2,206 vs Chesapeake $2,395 (Dec 2026 listings) — subtract tenant-paid utilities before underwriting. Internal rule ≤65% ARV minus rehab; 14–30d close [UNVERIFIED] pending counsel.</span></label>
     </div>
   </section>
 
@@ -846,14 +847,21 @@
     updateSeedWords(); persist(); renderSeeds();
   }
 
-  function renderSeeds() {
+  function renderSeeds() { renderLastBackup();
     const el = document.getElementById('seedsList');
     if (!state.seeds.length) { el.innerHTML = '<p style="font-size:0.83rem;color:var(--ink-muted);">No Book Seeds logged yet.</p>'; return; }
-    el.innerHTML = state.seeds.map(s => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg);">
+    el.innerHTML = state.seeds.map((s, i) => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg);">
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gold);font-weight:700;"><span>${s.track} • ${s.source || 'Study Note'}</span><span class="mono">${s.date}</span></div>
       ${s.quote ? `<blockquote style="margin:6px 0;padding-left:10px;border-left:3px solid var(--gold);font-style:italic;font-size:0.84rem;">"${s.quote}"</blockquote>` : ''}
       <p style="margin:6px 0 0;font-size:0.83rem;">${s.reflection}</p>
+      <button class="btn btn-outline" style="margin-top:8px;padding:6px 10px;font-size:0.78rem;" onclick="copySeedForWhetstone(${i})">Copy for Whetstone</button>
     </div>`).join('');
+  }
+
+  function copySeedForWhetstone(i) {
+    const s = state.seeds[i]; if (!s) return;
+    const txt = [s.quote ? '"' + s.quote + '"' : '', s.source ? '— ' + s.source : '', s.reflection || ''].filter(Boolean).join('\n\n');
+    navigator.clipboard.writeText(txt); alert('Copied for Whetstone.');
   }
 
   function copyWeeklyAudit() {
@@ -908,7 +916,14 @@
   function downloadFile(filename, content, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click();
   }
-  function exportAllJSON() { downloadFile(`limit-guard-backup-${localDate()}.json`, JSON.stringify(state, null, 2), 'application/json'); }
+  function exportAllJSON() { state.lastBackupAt = new Date().toISOString(); persist(); renderLastBackup(); downloadFile(`limit-guard-backup-${localDate()}.json`, JSON.stringify(state, null, 2), 'application/json'); }
+  function renderLastBackup() {
+    const el = document.getElementById('lastBackup'); if (!el) return;
+    if (!state.lastBackupAt) { el.textContent = 'Last backup: never'; el.style.color = '#b45309'; el.style.fontWeight = '700'; return; }
+    const d = new Date(state.lastBackupAt), stale = (Date.now() - d.getTime()) > 7 * 86400000;
+    el.textContent = 'Last backup: ' + d.toLocaleString();
+    el.style.color = stale ? '#b45309' : ''; el.style.fontWeight = stale ? '700' : '';
+  }
 function importLimitGuardJSON(event) {
   var file = event.target.files && event.target.files[0];
   event.target.value = '';
